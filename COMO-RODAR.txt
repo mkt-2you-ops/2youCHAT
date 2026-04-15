@@ -1,0 +1,97 @@
+╔══════════════════════════════════════════════════════════╗
+║              2YOU Chat — Como Rodar                      ║
+╚══════════════════════════════════════════════════════════╝
+
+PRÉ-REQUISITOS
+──────────────
+• Node.js 18+ instalado (https://nodejs.org)
+• Terminal (Terminal.app no Mac)
+
+PASSO A PASSO
+─────────────
+
+1. Abra o Terminal
+
+2. Entre na pasta do projeto:
+   cd ~/Desktop/Claude/2YOU\ Chat
+
+3. Instale as dependências (só precisa fazer 1 vez):
+   npm install
+
+4. Configure a IA (opcional mas recomendado):
+   cp .env.example .env
+   Abra o arquivo .env e adicione sua chave OpenAI:
+   OPENAI_API_KEY=sk-...
+
+5. Inicie o servidor:
+   npm start
+
+6. Abra no navegador:
+   http://localhost:3000
+
+7. Crie sua conta e comece a usar!
+
+
+FUNCIONALIDADES DISPONÍVEIS
+─────────────────────────────
+
+✅ CANAIS
+   • 4 canais padrão: #geral, #aleatório, #anúncios, #ia-assistente
+   • Criar novos canais (públicos ou privados)
+   • Mensagens em tempo real
+
+✅ MENSAGENS DIRETAS
+   • Chat privado entre usuários
+   • Indicadores de presença (online/offline)
+   • Indicador de digitação em tempo real
+
+✅ IA INTEGRADA
+   • Use @ai em qualquer canal
+   • Painel IA dedicado (ícone 🤖 na barra lateral)
+   • Contexto das últimas mensagens incluído automaticamente
+   • Requer OPENAI_API_KEY no .env
+
+✅ CRM
+   • Painel completo de gestão de contatos
+   • Status: Lead / Prospect / Cliente / Inativo
+   • Comandos rápidos no chat: !crm add / !crm list / !crm stats
+   • Painel lateral rápido no chat
+
+✅ OUTROS
+   • Reações com emoji nas mensagens
+   • Markdown nas mensagens (negrito, código, listas)
+   • Pesquisa na sidebar
+   • Dark theme profissional
+
+
+COMANDOS NO CHAT
+─────────────────
+@ai [pergunta]      → Chamar a IA
+!crm add [nome]     → Adicionar contato ao CRM
+!crm list           → Listar contatos
+!crm stats          → Estatísticas do CRM
+!ajuda              → Ver todos os comandos
+
+
+ROADMAP — PHASE 2
+──────────────────
+☐ Videochamadas (WebRTC / Daily.co)
+☐ Automações e workflows (n8n / webhooks)
+☐ Agentes de IA proativos
+☐ Notificações push
+☐ Upload de arquivos e imagens
+☐ App mobile (React Native)
+☐ Deploy em servidor (Railway / Render / VPS)
+
+
+ESTRUTURA DE ARQUIVOS
+──────────────────────
+2YOU Chat/
+├── server.js          → Backend (Express + Socket.io + nedb)
+├── package.json       → Dependências
+├── .env.example       → Configurações (copie para .env)
+├── data/              → Banco de dados (criado automaticamente)
+└── public/
+    ├── index.html     → Interface do usuário
+    ├── app.js         → Lógica do frontend
+    └── styles.css     → Estilos (dark theme)

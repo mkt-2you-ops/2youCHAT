@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2YOU Chat</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%237c3aed'/><text y='.9em' font-size='80' x='10'>💬</text></svg>">
+</head>
+<body>
+
+<!-- ============================================================
+     AUTH SCREEN
+     ============================================================ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-mark">💬</div>
+      <h1>2YOU Chat</h1>
+      <p>Comunicação inteligente para sua empresa</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Entrar</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Criar conta</button>
+    </div>
+
+    <div id="auth-error" class="auth-error"></div>
+
+    <!-- Login -->
+    <div id="tab-login">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" class="form-control" placeholder="seu@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="login-password" class="form-control" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="login()" id="login-btn">
+        Entrar no workspace
+      </button>
+    </div>
+
+    <!-- Register -->
+    <div id="tab-register" class="hidden">
+      <div class="form-group">
+        <label>Nome de usuário</label>
+        <input type="text" id="reg-username" class="form-control" placeholder="joao.silva" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" class="form-control" placeholder="seu@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input type="password" id="reg-password" class="form-control" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="register()" id="register-btn">
+        Criar minha conta
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN APP
+     ============================================================ -->
+<div id="app" class="hidden">
+
+  <!-- Workspace strip (left icons) -->
+  <nav id="workspace-strip">
+    <button class="ws-icon workspace-btn" data-tooltip="2YOU Chat">2Y</button>
+    <div class="ws-divider"></div>
+    <button class="ws-icon active" id="ws-chat" onclick="setView('chat')" data-tooltip="Chat">💬</button>
+    <button class="ws-icon" id="ws-crm" onclick="setView('crm')" data-tooltip="CRM">📋</button>
+    <button class="ws-icon" id="ws-ai" onclick="setView('ai')" data-tooltip="IA Assistente">🤖</button>
+    <div class="ws-spacer"></div>
+    <button class="ws-icon" id="ws-settings" onclick="setView('settings')" data-tooltip="Configurações">⚙️</button>
+  </nav>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="workspace-name">
+        <div class="dot"></div>
+        <span>2YOU Workspace</span>
+      </div>
+      <button class="btn btn-icon btn-ghost btn-sm" onclick="showCreateChannel()" data-tooltip="Novo canal">✏️</button>
+    </div>
+
+    <div class="sidebar-search">
+      <input type="text" class="search-input" placeholder="🔍 Buscar..." id="sidebar-search" oninput="filterSidebar(this.value)">
+    </div>
+
+    <div class="sidebar-scroll" id="sidebar-scroll">
+
+      <!-- CANAIS -->
+      <div class="sidebar-section" id="section-channels">
+        <div class="sidebar-section-header" onclick="toggleSection('channels')">
+          <span>▾ Canais</span>
+          <button class="section-add-btn" onclick="event.stopPropagation(); showCreateChannel()">+</button>
+        </div>
+        <div id="channels-list"></div>
+      </div>
+
+      <!-- MENSAGENS DIRETAS -->
+      <div class="sidebar-section" id="section-dms">
+        <div class="sidebar-section-header" onclick="toggleSection('dms')">
+          <span>▾ Mensagens diretas</span>
+          <button class="section-add-btn" onclick="event.stopPropagation(); showDMPicker()">+</button>
+        </div>
+        <div id="dms-list"></div>
+      </div>
+
+    </div>
+
+    <!-- Profile -->
+    <div class="sidebar-profile" onclick="showUserMenu()">
+      <div class="avatar avatar-lg" id="profile-avatar" style="background:#7c3aed">?</div>
+      <div class="profile-info">
+        <div class="profile-name" id="profile-name">Carregando...</div>
+        <div class="profile-status">● Online</div>
+      </div>
+      <div class="profile-actions">
+        <button class="profile-action-btn" onclick="event.stopPropagation(); toggleMute()" data-tooltip="Silenciar">🔔</button>
+        <button class="profile-action-btn" onclick="event.stopPropagation(); logout()" data-tooltip="Sair">⏏️</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── VIEWS ── -->
+
+  <!-- CHAT VIEW -->
+  <div class="view active" id="view-chat">
+
+    <!-- Channel header -->
+    <div id="channel-header">
+      <span class="channel-header-icon" id="ch-icon">#</span>
+      <span class="channel-header-name" id="ch-name">Selecione um canal</span>
+      <span class="channel-header-desc" id="ch-desc"></span>
+      <div class="header-actions">
+        <button class="header-btn" onclick="toggleRightPanel('crm-mini')">📋 CRM</button>
+        <button class="header-btn" onclick="showVideoCall()">📹 Vídeo</button>
+        <button class="header-btn" id="member-count-btn">
+          <span>👥</span>
+          <span id="member-count">—</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="messages-area"></div>
+
+    <!-- Typing -->
+    <div id="typing-indicator"></div>
+
+    <!-- Input -->
+    <div id="message-input-area">
+      <div class="input-wrapper">
+        <div class="input-toolbar">
+          <button class="toolbar-btn" onclick="showEmojiPicker(event)" data-tooltip="Emoji">😊</button>
+          <button class="toolbar-btn" onclick="insertAtMention()" data-tooltip="Mencionar alguém">@</button>
+          <button class="toolbar-btn" onclick="insertAIMention()" data-tooltip="Perguntar à IA">🤖</button>
+          <button class="toolbar-btn" onclick="showCRMCommands()" data-tooltip="Comandos CRM">📋</button>
+        </div>
+        <textarea
+          id="message-input"
+          placeholder="Mensagem no canal..."
+          rows="1"
+          onkeydown="handleInputKeydown(event)"
+          oninput="handleInputChange()"
+        ></textarea>
+        <div class="input-footer">
+          <span class="input-hint">Enter para enviar &nbsp;·&nbsp; Shift+Enter nova linha &nbsp;·&nbsp; @ai para IA</span>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CRM VIEW -->
+  <div class="view" id="view-crm">
+    <div id="channel-header" style="border-bottom: 1px solid var(--border); padding: 0 20px; height: 52px; display: flex; align-items: center; gap: 12px;">
+      <span style="font-size:20px">📋</span>
+      <span style="font-size:16px; font-weight:700">CRM — Gestão de Contatos</span>
+      <div class="header-actions" style="margin-left:auto">
+        <button class="btn btn-primary btn-sm" onclick="showAddContact()">+ Novo contato</button>
+      </div>
+    </div>
+
+    <div style="padding: 20px; overflow-y: auto; flex: 1;">
+      <!-- Stats -->
+      <div class="crm-stats" id="crm-stats-grid">
+        <div class="crm-stat"><div class="crm-stat-number" id="crm-total">0</div><div class="crm-stat-label">Total</div></div>
+        <div class="crm-stat"><div class="crm-stat-number" id="crm-leads">0</div><div class="crm-stat-label">Leads</div></div>
+        <div class="crm-stat"><div class="crm-stat-number" id="crm-clientes">0</div><div class="crm-stat-label">Clientes</div></div>
+      </div>
+
+      <!-- Search -->
+      <div style="margin-bottom:16px">
+        <input type="text" class="form-control" placeholder="🔍 Buscar contatos..." id="crm-search" oninput="filterContacts(this.value)">
+      </div>
+
+      <!-- Contacts grid -->
+      <div id="crm-contacts-list"></div>
+    </div>
+  </div>
+
+  <!-- AI VIEW -->
+  <div class="view" id="view-ai">
+    <div style="border-bottom: 1px solid var(--border); padding: 0 20px; height: 52px; display: flex; align-items: center; gap: 12px; background: var(--bg-main); flex-shrink:0">
+      <span style="font-size:20px">🤖</span>
+      <span style="font-size:16px; font-weight:700">2YOU IA — Assistente</span>
+      <div class="header-actions" style="margin-left:auto">
+        <button class="header-btn" onclick="clearAIChat()">🗑 Limpar</button>
+      </div>
+    </div>
+    <div id="ai-messages" style="flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px;"></div>
+    <div style="padding: 12px 20px 16px; flex-shrink:0">
+      <div class="input-wrapper">
+        <textarea id="ai-input" style="width:100%;padding:12px 14px;background:transparent;border:none;color:var(--text-primary);font-size:15px;outline:none;resize:none;font-family:var(--font);min-height:50px" placeholder="Pergunte qualquer coisa para a IA..." onkeydown="handleAIKeydown(event)"></textarea>
+        <div class="input-footer">
+          <span class="input-hint">Enter para enviar</span>
+          <button class="send-btn" onclick="sendAIMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div class="view" id="view-settings">
+    <div style="border-bottom: 1px solid var(--border); padding: 0 20px; height: 52px; display: flex; align-items: center; gap: 12px; background: var(--bg-main); flex-shrink:0">
+      <span style="font-size:20px">⚙️</span>
+      <span style="font-size:16px; font-weight:700">Configurações</span>
+    </div>
+    <div style="padding:24px; overflow-y:auto; flex:1; max-width:600px">
+
+      <div class="form-group">
+        <label>Workspace</label>
+        <input type="text" class="form-control" value="2YOU Workspace" id="workspace-name-input">
+      </div>
+
+      <div class="form-group" style="margin-top:24px">
+        <label>🤖 OpenAI API Key</label>
+        <input type="password" class="form-control" id="settings-openai-key" placeholder="sk-...">
+        <p style="font-size:12px; color:var(--text-muted); margin-top:6px">
+          Configure no arquivo <code>.env</code> → OPENAI_API_KEY=sk-... e reinicie o servidor
+        </p>
+      </div>
+
+      <div class="form-group" style="margin-top:24px">
+        <label>📹 Videochamada (Phase 2)</label>
+        <div class="video-placeholder">
+          <div style="font-size:40px; margin-bottom:12px">📹</div>
+          <p style="color:var(--text-secondary); font-size:14px">Integração com vídeo via <strong>WebRTC</strong> ou <strong>Daily.co</strong> disponível na Phase 2</p>
+          <p style="color:var(--text-muted); font-size:12px; margin-top:8px">Adicione <code>DAILY_API_KEY</code> no .env para habilitar</p>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:24px">
+        <label>🔄 Automações (Phase 2)</label>
+        <div class="video-placeholder">
+          <div style="font-size:40px; margin-bottom:12px">⚡</div>
+          <p style="color:var(--text-secondary); font-size:14px">Configure webhooks e automações com <strong>n8n</strong>, <strong>Zapier</strong> ou agentes customizados</p>
+          <p style="color:var(--text-muted); font-size:12px; margin-top:8px">Endpoint disponível em <code>/api/webhooks/trigger</code></p>
+        </div>
+      </div>
+
+      <div style="margin-top:32px; padding-top:24px; border-top:1px solid var(--border);">
+        <button class="btn btn-danger" onclick="logout()">Sair da conta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <aside id="right-panel" class="hidden">
+    <div class="panel-header">
+      <span class="panel-title" id="panel-title">CRM</span>
+      <button class="panel-close" onclick="closeRightPanel()">✕</button>
+    </div>
+    <div class="panel-content" id="panel-content"></div>
+  </aside>
+
+</div>
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+<div class="modal-overlay hidden" id="modal-overlay" onclick="closeModalOnOverlay(event)">
+
+  <!-- Create Channel -->
+  <div class="modal hidden" id="modal-create-channel">
+    <div class="modal-header">
+      <span class="modal-title">Criar canal</span>
+      <button class="panel-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nome do canal</label>
+        <input type="text" id="new-channel-name" class="form-control" placeholder="ex: marketing, vendas, dev">
+      </div>
+      <div class="form-group">
+        <label>Descrição (opcional)</label>
+        <input type="text" id="new-channel-desc" class="form-control" placeholder="Sobre o que é este canal?">
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; margin-top:8px">
+        <input type="checkbox" id="new-channel-private" style="width:16px;height:16px;accent-color:var(--accent)">
+        <label for="new-channel-private" style="font-size:14px; cursor:pointer">Canal privado</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="createChannel()">Criar canal</button>
+    </div>
+  </div>
+
+  <!-- Add Contact -->
+  <div class="modal hidden" id="modal-add-contact">
+    <div class="modal-header">
+      <span class="modal-title">Novo contato</span>
+      <button class="panel-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Nome *</label>
+        <input type="text" id="contact-name" class="form-control" placeholder="Nome completo">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="contact-email" class="form-control" placeholder="email@empresa.com">
+      </div>
+      <div class="form-group">
+        <label>Telefone / WhatsApp</label>
+        <input type="tel" id="contact-phone" class="form-control" placeholder="+55 11 99999-9999">
+      </div>
+      <div class="form-group">
+        <label>Empresa</label>
+        <input type="text" id="contact-company" class="form-control" placeholder="Nome da empresa">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="contact-status" class="form-control" style="background:var(--bg-input); cursor:pointer">
+          <option value="lead">🔵 Lead</option>
+          <option value="prospect">🟡 Prospect</option>
+          <option value="cliente">🟢 Cliente</option>
+          <option value="inativo">⚫ Inativo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notas</label>
+        <textarea id="contact-notes" class="form-control" rows="3" placeholder="Anotações sobre o contato..." style="resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveContact()">Salvar contato</button>
+    </div>
+  </div>
+
+  <!-- DM Picker -->
+  <div class="modal hidden" id="modal-dm-picker">
+    <div class="modal-header">
+      <span class="modal-title">Nova mensagem direta</span>
+      <button class="panel-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="form-control" placeholder="🔍 Buscar usuário..." id="dm-search" oninput="filterDMSearch(this.value)" style="margin-bottom:12px">
+      <div id="dm-users-list" style="display:flex; flex-direction:column; gap:4px; max-height:300px; overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- Video call placeholder -->
+  <div class="modal hidden" id="modal-video">
+    <div class="modal-header">
+      <span class="modal-title">📹 Videochamada</span>
+      <button class="panel-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="video-placeholder">
+        <div style="font-size:64px; margin-bottom:20px">📹</div>
+        <h3 style="color:var(--text-primary); margin-bottom:8px">Videochamada — Phase 2</h3>
+        <p style="color:var(--text-secondary); font-size:14px; line-height:1.6">
+          A integração com videochamadas está planejada para a Phase 2.<br>
+          Será integrada via <strong>WebRTC nativo</strong> ou <strong>Daily.co API</strong>.
+        </p>
+        <div style="margin-top:20px; display:flex; gap:8px; justify-content:center;">
+          <a href="https://www.daily.co" target="_blank" class="btn btn-ghost btn-sm">Ver Daily.co →</a>
+          <a href="https://meet.jit.si" target="_blank" class="btn btn-primary btn-sm">Usar Jitsi agora →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Emoji Picker -->
+<div class="emoji-picker hidden" id="emoji-picker">
+  <span class="emoji-opt" onclick="insertEmoji('😀')">😀</span>
+  <span class="emoji-opt" onclick="insertEmoji('😂')">😂</span>
+  <span class="emoji-opt" onclick="insertEmoji('🔥')">🔥</span>
+  <span class="emoji-opt" onclick="insertEmoji('👍')">👍</span>
+  <span class="emoji-opt" onclick="insertEmoji('👎')">👎</span>
+  <span class="emoji-opt" onclick="insertEmoji('❤️')">❤️</span>
+  <span class="emoji-opt" onclick="insertEmoji('🎉')">🎉</span>
+  <span class="emoji-opt" onclick="insertEmoji('✅')">✅</span>
+  <span class="emoji-opt" onclick="insertEmoji('⚠️')">⚠️</span>
+  <span class="emoji-opt" onclick="insertEmoji('💡')">💡</span>
+  <span class="emoji-opt" onclick="insertEmoji('🚀')">🚀</span>
+  <span class="emoji-opt" onclick="insertEmoji('😎')">😎</span>
+  <span class="emoji-opt" onclick="insertEmoji('🤔')">🤔</span>
+  <span class="emoji-opt" onclick="insertEmoji('👀')">👀</span>
+  <span class="emoji-opt" onclick="insertEmoji('💪')">💪</span>
+  <span class="emoji-opt" onclick="insertEmoji('🙏')">🙏</span>
+</div>
+
+<!-- Reaction emoji picker -->
+<div class="emoji-picker hidden" id="reaction-picker">
+  <span class="emoji-opt" onclick="addReactionFromPicker('👍')">👍</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('❤️')">❤️</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('😂')">😂</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('🔥')">🔥</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('🎉')">🎉</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('✅')">✅</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('👀')">👀</span>
+  <span class="emoji-opt" onclick="addReactionFromPicker('💡')">💡</span>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Socket.IO -->
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
